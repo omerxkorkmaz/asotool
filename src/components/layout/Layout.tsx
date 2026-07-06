@@ -6,6 +6,7 @@ const NAV = [
   { id: '/', label: 'Komuta Merkezi', icon: '▦' },
   { id: '/keywords', label: 'Keyword Tracker', icon: '⌕' },
   { id: '/multi-country', label: 'Çoklu Ülke', icon: '⊕' },
+  { id: '/keyword-decoder', label: 'Keyword Decoder', icon: '◉', group: 'Analiz' },
   { id: '/keywords/bulk-scan', label: 'Bulk Scan', icon: '✓', group: 'Analiz' },
   { id: '/keywords/metadata-optimizer', label: 'Metadata Optimizer', icon: '✦', group: 'Analiz' },
   { id: '/aso-audit', label: 'Full ASO Audit', icon: '◈', group: 'Analiz' },
@@ -15,12 +16,14 @@ const NAV = [
   { id: '/rivals', label: 'Rakip Analizi', icon: '⊙' },
   { id: '/reviews', label: 'Yorum Madencisi', icon: '✦' },
   { id: '/category', label: 'Kategori Radar', icon: '◈' },
+  { id: '/rehber', label: 'ASO Oyun Planı', icon: '🧭' },
 ]
 
 const BREADCRUMB_MAP: Record<string, { parent?: string; label: string }> = {
   '/': { label: 'Komuta Merkezi' },
   '/keywords': { parent: 'Araçlar', label: 'Keyword Tracker' },
   '/multi-country': { parent: 'Araçlar', label: 'Çoklu Ülke Tarama' },
+  '/keyword-decoder': { parent: 'Analiz', label: 'Keyword Decoder' },
   '/keywords/bulk-scan': { parent: 'Analiz', label: 'Bulk Scan' },
   '/keywords/metadata-optimizer': { parent: 'Analiz', label: 'Metadata Optimizer' },
   '/aso-audit': { parent: 'Analiz', label: 'Full ASO Audit' },
@@ -31,6 +34,7 @@ const BREADCRUMB_MAP: Record<string, { parent?: string; label: string }> = {
   '/rivals': { parent: 'Araçlar', label: 'Rakip Analizi' },
   '/reviews': { parent: 'Araçlar', label: 'Yorum Madencisi' },
   '/category': { parent: 'Araçlar', label: 'Kategori Radar' },
+  '/rehber': { parent: 'Rehber', label: 'ASO Oyun Planı' },
 }
 
 function isActive(pathname: string | null, id: string): boolean {

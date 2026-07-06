@@ -24,7 +24,7 @@ declare module 'app-store-scraper' {
 
   interface AppStoreScraper {
     app(options: { id: string | number }): Promise<AppStoreApp>
-    search(options: { term: string; num?: number }): Promise<AppStoreSearchResult[]>
+    search(options: { term: string; num?: number; country?: string; lang?: string }): Promise<AppStoreSearchResult[]>
   }
 
   const store: AppStoreScraper

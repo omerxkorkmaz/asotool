@@ -31,12 +31,14 @@ Her analiz sonucunda **JSON / CSV / Rapor Oluştur** (yazdır → PDF) export ku
 | Modül | Route | Açıklama |
 |-------|-------|----------|
 | **Komuta Merkezi** | `/` | App listesi, health score, quick audit |
+| **Keyword Decoder** | `/keyword-decoder` | "Bu app bu kelimede nasıl bu kadar indirildi?" — zirvedekilerin sıralama sürücüleri, günlük indirme hızı, kazanma formülü, giriş planı + iOS top 10 |
 | **Bulk Scan** | `/keywords/bulk-scan` | AI keyword analizi, autocomplete, rakip verisi |
 | **Metadata Optimizer** | `/keywords/metadata-optimizer` | Gemini A/B title/short/full önerileri |
 | **Full ASO Audit** | `/aso-audit` | Health + keyword + metadata + gap + 7 gün plan |
 | Keyword Tracker | `/keywords` | Sıra takibi |
 | Sıralama Trendi | `/trend` | Cron ile günlük tarama (Redis gerekli) |
 | Rakip / Yorum / Kategori | `/rivals`, `/reviews`, `/category` | Scrape tabanlı analiz |
+| **ASO Oyun Planı** | `/rehber` | Başlangıç seviyesi adım adım rehber: long-tail kullanımı, metadata, görseller, reklam kurulumu — işaretlenebilir 25 görev (localStorage) |
 
 ## Ortam Değişkenleri
 
@@ -56,7 +58,7 @@ Redis yoksa: uygulamalar **localStorage**'da saklanır, dashboard uyarı göster
 3. **Storage → Upstash Redis** bağla (Sıralama Trendi + app registry için)
 4. `GEMINI_API_KEY` ekle → Redeploy
 
-Ağır endpoint'ler (`bulk-scan`, `aso-audit`, `metadata-optimizer`) `vercel.json`'da `maxDuration: 60` — **Pro plan** gerektirir. Hobby'de 10sn limit; 5–8 keyword ile test edin.
+Ağır endpoint'ler (`keyword-decoder`, `bulk-scan`, `aso-audit`, `metadata-optimizer`) `vercel.json`'da `maxDuration: 60` — **Pro plan** gerektirir. Hobby'de 10sn limit; 5–8 keyword ile test edin.
 
 ## Veri Kalitesi Prensipleri
 

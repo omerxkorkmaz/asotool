@@ -9,6 +9,7 @@ const HEAVY_RATE_LIMIT_MAX = 12
 
 /** AI/scrape-heavy endpoints — stricter per-minute cap */
 const HEAVY_API_ROUTES = new Set([
+  '/api/keyword-decoder',
   '/api/bulk-scan',
   '/api/aso-audit',
   '/api/metadata-optimizer',

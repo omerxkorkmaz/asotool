@@ -19,6 +19,8 @@ export const CACHE_TTL = {
   METADATA_OPTIMIZER: 6 * 60 * 60, // 6 hours
   /** Full ASO audit */
   ASO_AUDIT: 6 * 60 * 60, // 6 hours
+  /** Keyword Decoder — zirve analizi */
+  KEYWORD_DECODER: 6 * 60 * 60, // 6 hours
 } as const
 
 export const CACHE_KEYS = {
@@ -58,6 +60,9 @@ export const CACHE_KEYS = {
     `metadata:${packageName}:${lang}:${keywordsHash}`,
 
   asoAudit: (packageName: string, lang: string) => `aso:audit:${packageName}:${lang}`,
+
+  keywordDecoder: (term: string, country: string, lang: string, myAppId?: string) =>
+    `kwdecoder:${country}:${lang}:${myAppId || 'none'}:${normalizeTerm(term)}`,
 } as const
 
 export function hashKeywords(keywords: string[]): string {

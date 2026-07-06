@@ -47,6 +47,10 @@ export interface PlayAppDetail {
   screenshots?: string[]
   headerImage?: string
   histogram?: PlayHistogram
+  released?: string
+  offersIAP?: boolean
+  adSupported?: boolean
+  video?: string
 }
 
 export interface PlayReview {

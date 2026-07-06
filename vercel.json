@@ -33,6 +33,9 @@
     "pages/api/history.ts": {
       "maxDuration": 30
     },
+    "pages/api/keyword-decoder.ts": {
+      "maxDuration": 60
+    },
     "pages/api/keywords.ts": {
       "maxDuration": 30
     },
