@@ -316,6 +316,7 @@ export async function runFullAsoAudit(params: RunAsoAuditParams): Promise<AsoAud
     fallbackMode,
     healthScore: healthBreakdown.total,
     healthBreakdown,
+    metadataQuality: enriched.metadataQuality,
     keywordOpportunities,
     metadataHighlights,
     competitorGaps,

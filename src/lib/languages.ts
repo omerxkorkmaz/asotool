@@ -12,15 +12,19 @@ export const APP_LANGUAGES: AppLanguage[] = [
   { gl: 'es', hl: 'es', label: 'Español (ES)', flag: '🇪🇸' },
 ]
 
-/** Bulk Scan sayfası dil seçici — 7 pazar */
+/** Bulk Scan & Audit pazar seçici — 11 öncelikli ASO pazarı */
 export const BULK_SCAN_LANGUAGES: AppLanguage[] = [
   { gl: 'tr', hl: 'tr', label: 'Türkiye (TR)', flag: '🇹🇷' },
   { gl: 'us', hl: 'en', label: 'ABD (US)', flag: '🇺🇸' },
+  { gl: 'gb', hl: 'en', label: 'İngiltere (UK)', flag: '🇬🇧' },
   { gl: 'de', hl: 'de', label: 'Almanya (DE)', flag: '🇩🇪' },
-  { gl: 'es', hl: 'es', label: 'İspanya (ES)', flag: '🇪🇸' },
   { gl: 'fr', hl: 'fr', label: 'Fransa (FR)', flag: '🇫🇷' },
+  { gl: 'es', hl: 'es', label: 'İspanya (ES)', flag: '🇪🇸' },
   { gl: 'br', hl: 'pt', label: 'Brezilya (BR)', flag: '🇧🇷' },
   { gl: 'sa', hl: 'ar', label: 'Suudi Arabistan (SA)', flag: '🇸🇦' },
+  { gl: 'nl', hl: 'nl', label: 'Hollanda (NL)', flag: '🇳🇱' },
+  { gl: 'it', hl: 'it', label: 'İtalya (IT)', flag: '🇮🇹' },
+  { gl: 'pl', hl: 'pl', label: 'Polonya (PL)', flag: '🇵🇱' },
 ]
 
 export function getLanguageByGl(gl: string): AppLanguage {

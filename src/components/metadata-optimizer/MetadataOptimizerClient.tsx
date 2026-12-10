@@ -193,6 +193,21 @@ export default function MetadataOptimizerClient() {
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<MetadataOptimizerResult | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [localizing, setLocalizing] = useState(false)
+  const [locError, setLocError] = useState<string | null>(null)
+  const [locResult, setLocResult] = useState<{
+    count: number
+    generatedAt: string
+    translations: Array<{
+      locale: string
+      languageName: string
+      title: string
+      shortDescription: string
+      fullDescription: string
+      charCounts: { title: number; short: number; full: number }
+    }>
+  } | null>(null)
+  const [activeLocale, setActiveLocale] = useState('en-US')
 
   useEffect(() => {
     async function loadApps() {
@@ -289,6 +304,67 @@ export default function MetadataOptimizerClient() {
       window.clearInterval(stepTimer)
       setGenerating(false)
     }
+  }
+
+  const handleBatchLocalize = async () => {
+    const recommended = result?.suggestions.find((s) => s.version === result.recommendedVersion) ?? result?.suggestions[0]
+    const sourceTitle = recommended?.title || context?.currentMetadata.title
+    const sourceShort = recommended?.shortDescription || context?.currentMetadata.shortDescription
+    const sourceFull = recommended?.fullDescription || context?.currentMetadata.fullDescription
+
+    if (!sourceTitle || !sourceShort || !sourceFull) return
+
+    setLocalizing(true)
+    setLocError(null)
+    try {
+      const r = await fetch('/api/localize-metadata', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: sourceTitle,
+          shortDescription: sourceShort,
+          fullDescription: sourceFull,
+          isMediaPlayer: true,
+        }),
+      })
+      const d = await r.json()
+      if (!r.ok) {
+        setLocError(await parseApiError(r, d.error || 'Lokalizasyon başarısız'))
+        return
+      }
+      setLocResult(d)
+      if (d.translations?.[0]?.locale) setActiveLocale(d.translations[0].locale)
+    } catch (e) {
+      setLocError(networkErrorMessage(e))
+    } finally {
+      setLocalizing(false)
+    }
+  }
+
+  const downloadLocalized = (format: 'json' | 'csv') => {
+    if (!locResult?.translations?.length) return
+    let content = ''
+    let mime = 'application/json'
+    if (format === 'json') {
+      content = JSON.stringify(locResult.translations, null, 2)
+    } else {
+      mime = 'text/csv;charset=utf-8'
+      const esc = (v: string) => `"${v.replace(/"/g, '""')}"`
+      const rows = [
+        'locale,languageName,title,shortDescription,fullDescription',
+        ...locResult.translations.map((t) =>
+          [t.locale, t.languageName, t.title, t.shortDescription, t.fullDescription].map(esc).join(',')
+        ),
+      ]
+      content = rows.join('\n')
+    }
+    const blob = new Blob([content], { type: mime })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${selectedPkg || 'app'}-10-locales.${format}`
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   const selectedApp = apps.find((a) => a.packageName === selectedPkg)
@@ -404,6 +480,22 @@ export default function MetadataOptimizerClient() {
                 </span>
               ) : (
                 '✦ Metadata Önerileri Üret'
+              )}
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-ghost"
+              style={{ width: '100%' }}
+              disabled={!selectedPkg || !context || localizing}
+              onClick={handleBatchLocalize}
+            >
+              {localizing ? (
+                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                  <Spinner /> 10 Dil Üretiliyor…
+                </span>
+              ) : (
+                '🌍 10 Dilde Toplu Lokalize Et'
               )}
             </button>
           </div>
@@ -600,6 +692,81 @@ export default function MetadataOptimizerClient() {
                   </button>
                 </div>
               </>
+            )}
+
+            {locError && <ApiErrorBanner message={locError} onDismiss={() => setLocError(null)} />}
+
+            {locResult && (
+              <div className="card" style={{ borderLeft: '3px solid var(--accent)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+                  <div className="card-title" style={{ marginBottom: 0 }}>
+                    🌍 10 Dilli Mağaza Lokalizasyonu ({locResult.count} Dil)
+                  </div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button type="button" className="btn btn-ghost" style={{ fontSize: 11, padding: '4px 10px' }} onClick={() => downloadLocalized('json')}>
+                      JSON İndir
+                    </button>
+                    <button type="button" className="btn btn-ghost" style={{ fontSize: 11, padding: '4px 10px' }} onClick={() => downloadLocalized('csv')}>
+                      CSV İndir
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
+                  {locResult.translations.map((t) => (
+                    <button
+                      key={t.locale}
+                      type="button"
+                      style={{
+                        padding: '6px 10px',
+                        borderRadius: 6,
+                        fontSize: 12,
+                        cursor: 'pointer',
+                        border: `1px solid ${activeLocale === t.locale ? 'var(--accent)' : 'var(--border)'}`,
+                        background: activeLocale === t.locale ? 'var(--accent-dim)' : 'var(--bg)',
+                        color: activeLocale === t.locale ? 'var(--accent)' : 'var(--muted)',
+                      }}
+                      onClick={() => setActiveLocale(t.locale)}
+                    >
+                      {t.locale}
+                    </button>
+                  ))}
+                </div>
+
+                {(() => {
+                  const cur = locResult.translations.find((t) => t.locale === activeLocale) ?? locResult.translations[0]
+                  if (!cur) return null
+                  return (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: 11, color: 'var(--muted)' }}>
+                          {cur.languageName} — Başlık ({cur.charCounts.title}/30)
+                        </span>
+                        <CopyBtn label="Başlık" text={cur.title} copiedKey={copiedKey} copyKey={`loc-${cur.locale}-t`} onCopy={handleCopy} />
+                      </div>
+                      <div style={{ fontSize: 14, fontWeight: 600 }}>{cur.title}</div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: 11, color: 'var(--muted)' }}>
+                          Kısa Açıklama ({cur.charCounts.short}/80)
+                        </span>
+                        <CopyBtn label="Kısa" text={cur.shortDescription} copiedKey={copiedKey} copyKey={`loc-${cur.locale}-s`} onCopy={handleCopy} />
+                      </div>
+                      <div style={{ fontSize: 13 }}>{cur.shortDescription}</div>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: 11, color: 'var(--muted)' }}>
+                          Full Açıklama ({cur.charCounts.full}/4000)
+                        </span>
+                        <CopyBtn label="Full" text={cur.fullDescription} copiedKey={copiedKey} copyKey={`loc-${cur.locale}-f`} onCopy={handleCopy} />
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--text)', lineHeight: 1.6, padding: 12, background: 'var(--bg)', borderRadius: 6, maxHeight: 240, overflowY: 'auto', whiteSpace: 'pre-wrap' }}>
+                        {cur.fullDescription}
+                      </div>
+                    </div>
+                  )
+                })()}
+              </div>
             )}
           </div>
         </div>

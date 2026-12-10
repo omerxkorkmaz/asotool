@@ -22,7 +22,7 @@ const RENK_MAP = {
 
 export default function Reviews() {
   const [appId, setAppId] = useState('')
-  const [view, setView] = useState('list') // 'list' | 'categorized'
+  const [view, setView] = useState('list') // 'list' | 'categorized' | 'pain_miner'
 
   const [sort, setSort] = useState('1')
   const [rating, setRating] = useState(null)
@@ -32,6 +32,13 @@ export default function Reviews() {
   const [catData, setCatData] = useState<CategorizeReviewsResponse | null>(null)
   const [catLoading, setCatLoading] = useState(false)
   const [openCat, setOpenCat] = useState(null)
+
+  const [competitorInput, setCompetitorInput] = useState(
+    'ai.metaverse.iptv.smartplayer.onlinetv\ncom.ottplay.ottplay\ncom.iptv.smart.smarters.player.stream.tv.live.watch.streaming.chromecast\nde.herber_edevelopment.m3uiptv\ncom.bybora.smartxtream'
+  )
+  const [painCountry, setPainCountry] = useState('us')
+  const [painData, setPainData] = useState(null)
+  const [painLoading, setPainLoading] = useState(false)
 
   useEffect(() => {
     const saved = localStorage.getItem('myAppId') || ''
@@ -64,6 +71,32 @@ export default function Reviews() {
     } finally { setCatLoading(false) }
   }
 
+  async function fetchPainPoints() {
+    const list = competitorInput
+      .split(/[\n,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 5)
+    if (!list.length) return
+    setPainLoading(true)
+    setPainData(null)
+    try {
+      const r = await fetch('/api/competitor-pain-points', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          competitors: list,
+          myAppName: appId || 'Setbox IPTV Player',
+          country: painCountry,
+          lang: painCountry === 'tr' ? 'tr' : 'en',
+        }),
+      })
+      const d = await r.json()
+      if (d.error) { alert(d.error); return }
+      setPainData(d)
+    } finally { setPainLoading(false) }
+  }
+
   function switchView(v) {
     setView(v)
     if (v === 'categorized' && !catData && appId) fetchCategorized()
@@ -82,6 +115,7 @@ export default function Reviews() {
         <div className="tabs">
           <div className={`tab ${view === 'list' ? 'active' : ''}`} onClick={() => switchView('list')}>Tek Tek Oku</div>
           <div className={`tab ${view === 'categorized' ? 'active' : ''}`} onClick={() => switchView('categorized')}>Kategorilere Göre Özet</div>
+          <div className={`tab ${view === 'pain_miner' ? 'active' : ''}`} onClick={() => switchView('pain_miner')}>🎯 Rakip Şikayet Avı</div>
         </div>
       </div>
 
@@ -259,6 +293,151 @@ export default function Reviews() {
             </div>
           )}
         </>
+      )}
+
+      {view === 'pain_miner' && (
+        <div className="stack">
+          <div className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
+              <div className="card-title" style={{ marginBottom: 0 }}>Rakip 1–3★ Şikayet Madencisi (Maks. 5 Rakip)</div>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ fontSize: 11, padding: '4px 10px' }}
+                onClick={() =>
+                  setCompetitorInput(
+                    'ai.metaverse.iptv.smartplayer.onlinetv\ncom.ottplay.ottplay\ncom.iptv.smart.smarters.player.stream.tv.live.watch.streaming.chromecast\nde.herber_edevelopment.m3uiptv\ncom.bybora.smartxtream'
+                  )
+                }
+              >
+                IPTV Rakipleri Doldur
+              </button>
+            </div>
+            <textarea
+              className="input"
+              rows={4}
+              style={{ width: '100%', fontFamily: 'var(--mono)', fontSize: 12, marginBottom: 12 }}
+              placeholder="Her satıra veya virgüle bir rakip package name yazın..."
+              value={competitorInput}
+              onChange={(e) => setCompetitorInput(e.target.value)}
+            />
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <div className="tabs">
+                {[
+                  { id: 'us', label: '🇺🇸 US (EN)' },
+                  { id: 'tr', label: '🇹🇷 TR (TR)' },
+                ].map((m) => (
+                  <div
+                    key={m.id}
+                    className={`tab ${painCountry === m.id ? 'active' : ''}`}
+                    onClick={() => setPainCountry(m.id)}
+                  >
+                    {m.label}
+                  </div>
+                ))}
+              </div>
+              <button className="btn btn-primary" onClick={fetchPainPoints} disabled={painLoading}>
+                {painLoading ? <span className="spinner" /> : '🎯 1–3★ Şikayetleri Kazı'}
+              </button>
+            </div>
+          </div>
+
+          {painLoading && (
+            <div className="loading-row">
+              <span className="spinner" /> Rakiplerin son 100 yorumu taranıyor ve Gemini ile saldırı planı çıkarılıyor...
+            </div>
+          )}
+
+          {painData && (
+            <>
+              <div className="grid-2">
+                <div className="card" style={{ borderLeft: '3px solid var(--accent)' }}>
+                  <div className="card-title">📸 Mağaza Ekran Görüntüsü Kancaları {painData.aiAvailable ? '(Gemini)' : ''}</div>
+                  <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {painData.screenshotHooks.map((h, i) => (
+                      <li key={i} style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.5 }}>{h}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="card" style={{ borderLeft: '3px solid var(--blue)' }}>
+                  <div className="card-title">🛠 Öncelikli Ürün &amp; UX Aksiyonları</div>
+                  <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {painData.productActions.map((a, i) => (
+                      <li key={i} style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.5 }}>{a}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              <div className="card">
+                <div className="card-title">Şikayet Kümeleri Özeti</div>
+                <div className="stack" style={{ gap: 12 }}>
+                  {(() => {
+                    const maxCount = Math.max(1, ...painData.totals.map((t) => t.count))
+                    return painData.totals.map((t) => (
+                      <div key={t.key} style={{ paddingBottom: 10, borderBottom: '1px solid var(--border)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+                          <span style={{ fontSize: 13, fontWeight: 600, minWidth: 190 }}>{t.label}</span>
+                          <div style={{ flex: 1, height: 8, background: 'var(--border)', borderRadius: 4, overflow: 'hidden' }}>
+                            <div style={{ width: `${Math.round((t.count / maxCount) * 100)}%`, height: '100%', background: 'var(--red)', borderRadius: 4 }} />
+                          </div>
+                          <span style={{ fontFamily: 'var(--mono)', fontSize: 12, width: 42, textAlign: 'right' }}>{t.count}</span>
+                        </div>
+                        {t.sampleQuotes?.length > 0 && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            {t.sampleQuotes.slice(0, 2).map((q, qi) => (
+                              <div key={qi} style={{ fontSize: 11, color: 'var(--muted)', fontStyle: 'italic' }}>
+                                {q}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))
+                  })()}
+                </div>
+              </div>
+
+              <div className="card">
+                <div className="card-title">Rakip Bazlı Tarama Sonuçları</div>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Uygulama</th>
+                        <th>İndirme</th>
+                        <th>Puan</th>
+                        <th>≤3★ / Örnek</th>
+                        <th>En Yoğun Sorun</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {painData.competitors.map((c) => {
+                        const topBucket = Object.entries(c.buckets || {}).sort((a, b) => b[1].count - a[1].count)[0]
+                        return (
+                          <tr key={c.appId}>
+                            <td>
+                              <div style={{ fontWeight: 500 }}>{c.title}</div>
+                              <div style={{ fontSize: 11, color: 'var(--muted)', fontFamily: 'var(--mono)' }}>{c.appId}</div>
+                            </td>
+                            <td style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>{c.installs || '—'}</td>
+                            <td style={{ color: 'var(--warn)' }}>{c.score ? `★ ${c.score.toFixed(1)}` : '—'}</td>
+                            <td style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>
+                              {c.error ? <span style={{ color: 'var(--red)' }}>{c.error}</span> : `${c.negativeCount}/${c.totalSampled}`}
+                            </td>
+                            <td style={{ fontSize: 12 }}>
+                              {topBucket && topBucket[1].count > 0 ? `${topBucket[0]} (${topBucket[1].count})` : '—'}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
       )}
     </Layout>
   )

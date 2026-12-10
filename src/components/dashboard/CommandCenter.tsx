@@ -102,7 +102,10 @@ export default function CommandCenter() {
   }, [loadApps])
 
   useEffect(() => {
-    if (selected) loadDashboard(selected)
+    if (selected) {
+      localStorage.setItem('myAppId', selected)
+      loadDashboard(selected)
+    }
   }, [selected, loadDashboard])
 
   async function handleAddApp() {
@@ -428,7 +431,13 @@ export default function CommandCenter() {
                     <button
                       type="button"
                       className="action-btn"
-                      onClick={() => router.push(`/keywords/bulk-scan`)}
+                      onClick={() =>
+                        router.push(
+                          selected
+                            ? `/keywords/bulk-scan?package=${encodeURIComponent(selected)}`
+                            : '/keywords/bulk-scan'
+                        )
+                      }
                     >
                       <span className="action-icon">✓</span>
                       <span>Yeni Bulk Scan</span>
@@ -436,7 +445,13 @@ export default function CommandCenter() {
                     <button
                       type="button"
                       className="action-btn"
-                      onClick={() => router.push('/keywords/metadata-optimizer')}
+                      onClick={() =>
+                        router.push(
+                          selected
+                            ? `/keywords/metadata-optimizer?package=${encodeURIComponent(selected)}`
+                            : '/keywords/metadata-optimizer'
+                        )
+                      }
                     >
                       <span className="action-icon">✦</span>
                       <span>Metadata Optimizer</span>
@@ -455,14 +470,21 @@ export default function CommandCenter() {
                       <span className="action-icon">◈</span>
                       <span>Full ASO Audit</span>
                     </button>
-                    <button type="button" className="action-btn" onClick={() => router.push('/rivals')}>
+                    <button
+                      type="button"
+                      className="action-btn"
+                      onClick={() =>
+                        router.push(
+                          selected ? `/rivals?package=${encodeURIComponent(selected)}` : '/rivals'
+                        )
+                      }
+                    >
                       <span className="action-icon">⊙</span>
                       <span>Rakip Analizi</span>
                     </button>
-                    <button type="button" className="action-btn disabled" disabled title="Yakında">
+                    <button type="button" className="action-btn" onClick={() => router.push('/trend')}>
                       <span className="action-icon">📈</span>
-                      <span>Ranking Takibi</span>
-                      <span className="action-badge">Yakında</span>
+                      <span>Sıralama Trendi</span>
                     </button>
                   </div>
                 </div>
@@ -484,7 +506,18 @@ export default function CommandCenter() {
                 ) : (
                   <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.6 }}>
                     Trend için en az 2 bulk scan veya health refresh gerekli.{' '}
-                    <button type="button" className="btn btn-ghost" style={{ fontSize: 11, padding: '2px 8px', marginLeft: 4 }} onClick={() => router.push('/keywords/bulk-scan')}>
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      style={{ fontSize: 11, padding: '2px 8px', marginLeft: 4 }}
+                      onClick={() =>
+                        router.push(
+                          selected
+                            ? `/keywords/bulk-scan?package=${encodeURIComponent(selected)}`
+                            : '/keywords/bulk-scan'
+                        )
+                      }
+                    >
                       Bulk Scan başlat →
                     </button>
                   </p>

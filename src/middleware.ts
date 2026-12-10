@@ -15,6 +15,8 @@ const HEAVY_API_ROUTES = new Set([
   '/api/metadata-optimizer',
   '/api/multi-country',
   '/api/categorize-reviews',
+  '/api/competitor-pain-points',
+  '/api/localize-metadata',
   '/api/deep-report',
 ])
 

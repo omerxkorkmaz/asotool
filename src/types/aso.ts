@@ -126,6 +126,7 @@ export interface AsoAuditResult {
   fallbackMode?: boolean
   healthScore: number
   healthBreakdown: import('@/types/app').HealthScoreBreakdown
+  metadataQuality?: MetadataQualitySignals
   keywordOpportunities: Array<{
     keyword: string
     opportunityScore: number

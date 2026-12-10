@@ -147,7 +147,7 @@ function AsoAuditInner() {
             <div>
               <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 6 }}>Pazar / Dil</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {BULK_SCAN_LANGUAGES.slice(0, 5).map((l) => (
+                {BULK_SCAN_LANGUAGES.map((l) => (
                   <button
                     key={l.gl}
                     type="button"
@@ -258,6 +258,72 @@ function AsoAuditInner() {
                 ))}
               </div>
             </div>
+
+            {result.metadataQuality && (
+              <div className="card">
+                <div className="card-title">🛡️ Politika &amp; Mağaza Görsel Denetimi</div>
+                <div className="criteria-grid">
+                  <div className="criteria-item">
+                    <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 4 }}>Metin Karakter Doluluğu</div>
+                    <div style={{ fontSize: 12, color: 'var(--text)', lineHeight: 1.7, fontFamily: 'var(--mono)' }}>
+                      Başlık: {result.metadataQuality.titleLength}/30 · Kısa: {result.metadataQuality.summaryLength}/80 · Full: {result.metadataQuality.descriptionLength}/4000
+                    </div>
+                  </div>
+                  <div className="criteria-item">
+                    <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 4 }}>Politika Güvenliği</div>
+                    {result.metadataQuality.riskyPolicyTerms?.length ? (
+                      <div style={{ fontSize: 12, color: 'var(--red)', fontWeight: 600 }}>
+                        Riskli kelimeler: {result.metadataQuality.riskyPolicyTerms.join(', ')}
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 600 }}>
+                        ✓ Yasaklı / telif riskli kelime yok
+                      </div>
+                    )}
+                  </div>
+                  <div className="criteria-item">
+                    <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 4 }}>Yasal Uyarı (Disclaimer)</div>
+                    <div
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: result.metadataQuality.hasLegalDisclaimer ? 'var(--accent)' : 'var(--warn)',
+                      }}
+                    >
+                      {result.metadataQuality.hasLegalDisclaimer
+                        ? '✓ Boş oynatıcı yasal uyarısı mevcut'
+                        : '⚠ Yasal sorumluluk reddi eksik / zayıf'}
+                    </div>
+                  </div>
+                  <div className="criteria-item">
+                    <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 4 }}>Ekran Görüntüsü Tekilliği</div>
+                    <div
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: result.metadataQuality.hasDuplicateScreenshots ? 'var(--red)' : 'var(--accent)',
+                      }}
+                    >
+                      {result.metadataQuality.hasDuplicateScreenshots
+                        ? `⚠ Tekrar var: ${result.metadataQuality.screenshotUnique}/${result.metadataQuality.screenshotTotal} benzersiz`
+                        : `✓ ${result.metadataQuality.screenshotUnique ?? 0} benzersiz görsel`}
+                    </div>
+                  </div>
+                  <div className="criteria-item">
+                    <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 4 }}>Tanıtım Videosu</div>
+                    <div
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: result.metadataQuality.hasPromoVideo ? 'var(--accent)' : 'var(--warn)',
+                      }}
+                    >
+                      {result.metadataQuality.hasPromoVideo ? '✓ Promo video mevcut' : '⚠ Promo video yok'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="grid-2">
               {/* Keyword Opportunities */}

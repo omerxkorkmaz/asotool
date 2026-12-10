@@ -13,6 +13,12 @@ export default function Keywords() {
   const [history, setHistory] = useState([])
   const [tracking, setTracking] = useState(false)
   const [trackedList, setTrackedList] = useState([])
+  const [hunterOpen, setHunterOpen] = useState(false)
+  const [hunterSeed, setHunterSeed] = useState('')
+  const [hunterCountry, setHunterCountry] = useState('tr')
+  const [hunterLoading, setHunterLoading] = useState(false)
+  const [hunterData, setHunterData] = useState(null)
+  const [hunterCopied, setHunterCopied] = useState(false)
 
   useEffect(() => {
     const saved = localStorage.getItem('myAppId') || ''
@@ -46,12 +52,14 @@ export default function Keywords() {
     } finally { setTracking(false) }
   }
 
-  async function search() {
-    if (!keyword.trim()) return
+  async function search(overrideTerm?: string) {
+    const target = (typeof overrideTerm === 'string' ? overrideTerm : keyword).trim()
+    if (!target) return
+    if (typeof overrideTerm === 'string') setKeyword(target)
     setLoading(true)
     setResults(null)
     try {
-      const url = `/api/keywords?q=${encodeURIComponent(keyword)}&appId=${encodeURIComponent(appId)}&num=100`
+      const url = `/api/keywords?q=${encodeURIComponent(target)}&appId=${encodeURIComponent(appId)}&num=100`
       const r = await fetch(url)
       const d = await r.json()
       if (d.error) { alert(d.error); return }
@@ -59,11 +67,42 @@ export default function Keywords() {
       if (appId) loadTracked(appId)
 
       // Geçmişe kaydet
-      const entry = { keyword, myRank: d.myRank, date: new Date().toISOString() }
-      const newH = [entry, ...history.filter(h => h.keyword !== keyword)].slice(0, 20)
+      const entry = { keyword: target, myRank: d.myRank, date: new Date().toISOString() }
+      const newH = [entry, ...history.filter(h => h.keyword !== target)].slice(0, 20)
       setHistory(newH)
       localStorage.setItem('kwHistory', JSON.stringify(newH))
     } finally { setLoading(false) }
+  }
+
+  async function runHunter() {
+    const s = (hunterSeed || keyword).trim()
+    if (!s) return
+    if (!hunterSeed.trim()) setHunterSeed(s)
+    setHunterLoading(true)
+    setHunterData(null)
+    try {
+      const langMap = { tr: 'tr', us: 'en', gb: 'en', de: 'de', fr: 'fr', es: 'es', br: 'pt' }
+      const r = await fetch('/api/expand-keyword', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          seed: s,
+          country: hunterCountry,
+          lang: langMap[hunterCountry] || 'en',
+        }),
+      })
+      const d = await r.json()
+      if (d.error) { alert(d.error); return }
+      setHunterData(d)
+    } finally { setHunterLoading(false) }
+  }
+
+  async function copyAllHunterKeywords() {
+    if (!hunterData?.suggestions?.length) return
+    const text = hunterData.suggestions.map((s) => s.keyword).join(', ')
+    await navigator.clipboard.writeText(text)
+    setHunterCopied(true)
+    setTimeout(() => setHunterCopied(false), 2000)
   }
 
   return (
@@ -75,12 +114,121 @@ export default function Keywords() {
             onChange={e => setKeyword(e.target.value)} onKeyDown={e => e.key === 'Enter' && search()} />
           <input className="input" style={{ maxWidth: 280 }} placeholder="Package name (isteğe bağlı)" value={appId}
             onChange={e => setAppId(e.target.value)} />
-          <button className="btn btn-primary" onClick={search} disabled={loading || !keyword}>
+          <button className="btn btn-primary" onClick={() => search()} disabled={loading || !keyword}>
             {loading ? <span className="spinner" /> : 'Ara'}
           </button>
         </div>
-        <p style={{ fontSize: 11, color: 'var(--muted)' }}>Package name girerseniz kendi sıranız vurgulanır</p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <p style={{ fontSize: 11, color: 'var(--muted)', margin: 0 }}>Package name girerseniz kendi sıranız vurgulanır</p>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            style={{ fontSize: 11, padding: '4px 10px' }}
+            onClick={() => setHunterOpen((o) => !o)}
+          >
+            {hunterOpen ? '▾ Kelime Avcısını Gizle' : '🌐 Ücretsiz Kelime Avcısı (Play + Web + YouTube)'}
+          </button>
+        </div>
       </div>
+
+      {hunterOpen && (
+        <div className="card" style={{ marginBottom: 20, borderLeft: '3px solid var(--blue)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
+            <div className="card-title" style={{ marginBottom: 0 }}>🌐 Ücretsiz Çoklu Kanal Kelime Avcısı</div>
+            {hunterData?.suggestions?.length > 0 && (
+              <button type="button" className="btn btn-ghost" style={{ fontSize: 11, padding: '4px 10px' }} onClick={copyAllHunterKeywords}>
+                {hunterCopied ? '✓ Kopyalandı!' : `Tümünü Kopyala (${hunterData.suggestions.length})`}
+              </button>
+            )}
+          </div>
+          <div className="input-row" style={{ marginBottom: 10 }}>
+            <input
+              className="input"
+              placeholder="Kök kelime (örn: iptv player, m3u)"
+              value={hunterSeed}
+              onChange={(e) => setHunterSeed(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && runHunter()}
+            />
+            <select className="input" style={{ maxWidth: 160 }} value={hunterCountry} onChange={(e) => setHunterCountry(e.target.value)}>
+              <option value="tr">🇹🇷 TR</option>
+              <option value="us">🇺🇸 US</option>
+              <option value="gb">🇬🇧 UK</option>
+              <option value="de">🇩🇪 DE</option>
+              <option value="fr">🇫🇷 FR</option>
+              <option value="es">🇪🇸 ES</option>
+              <option value="br">🇧🇷 BR</option>
+            </select>
+            <button type="button" className="btn btn-primary" onClick={runHunter} disabled={hunterLoading || !(hunterSeed.trim() || keyword.trim())}>
+              {hunterLoading ? <span className="spinner" /> : 'Kelime Çıkar'}
+            </button>
+          </div>
+          <p style={{ fontSize: 11, color: 'var(--muted)', marginBottom: hunterData ? 14 : 0 }}>
+            Ücretli API kullanmadan Google Play Autocomplete, Google Web Suggest, YouTube Suggest ve ilk 25 rakibin başlık kelimelerini çeker. Tıklanan kelimeyi doğrudan sıralamada arar.
+          </p>
+
+          {hunterData && (
+            <div className="grid-2" style={{ gap: 14 }}>
+              <div style={{ padding: 12, background: 'var(--bg)', borderRadius: 8 }}>
+                <div style={{ fontSize: 11, color: 'var(--accent)', fontWeight: 600, marginBottom: 8 }}>
+                  PLAY STORE AUTOCOMPLETE ({hunterData.autocomplete?.length || 0})
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {(hunterData.autocomplete || []).map((k) => (
+                    <button key={k} type="button" className="tag" style={{ cursor: 'pointer', border: '1px solid var(--border)' }} onClick={() => search(k)}>
+                      {k}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ padding: 12, background: 'var(--bg)', borderRadius: 8 }}>
+                <div style={{ fontSize: 11, color: 'var(--blue)', fontWeight: 600, marginBottom: 8 }}>
+                  GOOGLE WEB SUGGEST ({hunterData.googleSuggest?.length || 0})
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {(hunterData.googleSuggest || []).map((k) => (
+                    <button key={k} type="button" className="tag" style={{ cursor: 'pointer', border: '1px solid var(--border)' }} onClick={() => search(k)}>
+                      {k}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ padding: 12, background: 'var(--bg)', borderRadius: 8 }}>
+                <div style={{ fontSize: 11, color: 'var(--red)', fontWeight: 600, marginBottom: 8 }}>
+                  YOUTUBE SUGGEST ({hunterData.youtubeSuggest?.length || 0})
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {(hunterData.youtubeSuggest || []).map((k) => (
+                    <button key={k} type="button" className="tag" style={{ cursor: 'pointer', border: '1px solid var(--border)' }} onClick={() => search(k)}>
+                      {k}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ padding: 12, background: 'var(--bg)', borderRadius: 8 }}>
+                <div style={{ fontSize: 11, color: 'var(--warn)', fontWeight: 600, marginBottom: 8 }}>
+                  RAKİP BAŞLIK KELİMELERİ ({hunterData.competitorWords?.length || 0})
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {(hunterData.competitorWords || []).map((w) => (
+                    <button
+                      key={w.suggestedKeyword}
+                      type="button"
+                      className="tag"
+                      style={{ cursor: 'pointer', border: '1px solid var(--border)' }}
+                      onClick={() => search(w.suggestedKeyword)}
+                    >
+                      {w.suggestedKeyword} ({w.appearsIn})
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Geçmiş */}
       {history.length > 0 && !results && (

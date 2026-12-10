@@ -18,6 +18,12 @@
     "pages/api/categorize-reviews.ts": {
       "maxDuration": 30
     },
+    "pages/api/competitor-pain-points.ts": {
+      "maxDuration": 60
+    },
+    "pages/api/localize-metadata.ts": {
+      "maxDuration": 60
+    },
     "pages/api/category.ts": {
       "maxDuration": 30
     },
