@@ -1,9 +1,9 @@
 import { GoogleGenAI } from '@google/genai'
 
 /** Varsayılan model. GEMINI_MODEL ile override edilebilir. */
-const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash'
+const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash'
 
-const MODEL_FALLBACK_CHAIN = ['gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.0-flash'] as const
+const MODEL_FALLBACK_CHAIN = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite'] as const
 
 export function getGeminiModel(): string {
   return process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL
@@ -24,6 +24,17 @@ export function getGeminiModelCandidates(preferred?: string): string[] {
     if (model && !chain.includes(model)) chain.push(model)
   }
   return chain
+}
+
+export function isGeminiModelNotFoundError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err)
+  const status = (err as { status?: number })?.status
+  return (
+    status === 404 ||
+    message.includes('"code":404') ||
+    message.includes('NOT_FOUND') ||
+    message.includes('is not found')
+  )
 }
 
 export function isGeminiTransientError(err: unknown): boolean {
@@ -85,6 +96,10 @@ export async function generateGeminiContent(
         return { text: response.text || '{}', model }
       } catch (err) {
         lastError = err
+        if (isGeminiModelNotFoundError(err)) {
+          console.warn(`[gemini] ${model} bulunamadı (404), sonraki yedek modele geçiliyor`)
+          break
+        }
         if (!isGeminiTransientError(err)) throw err
         console.warn(`[gemini] ${model} geçici hata:`, err instanceof Error ? err.message : err)
       }
@@ -209,15 +224,14 @@ export async function geminiJson<T>(prompt: string, systemInstruction?: string):
   if (!ai) return null
 
   try {
-    const response = await ai.models.generateContent({
-      model: getGeminiModel(),
+    const { text } = await generateGeminiContent({
       contents: prompt,
       config: {
         responseMimeType: 'application/json',
         ...(systemInstruction ? { systemInstruction } : {}),
       },
     })
-    return parseGeminiJsonText<T>(response.text ?? '{}')
+    return parseGeminiJsonText<T>(text ?? '{}')
   } catch (err) {
     console.error('[gemini]', err)
     return null

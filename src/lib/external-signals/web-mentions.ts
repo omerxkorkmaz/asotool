@@ -1,5 +1,5 @@
 import type { WebMention } from './types'
-import { getGeminiClient, getGeminiModel } from '@/lib/gemini'
+import { generateGeminiContent, getGeminiClient } from '@/lib/gemini'
 
 export async function scanWebMentions(
   appName: string,
@@ -24,17 +24,15 @@ JSON dizisinin dışında hiçbir metin ekleme.`
     const ai = getGeminiClient()
     if (!ai) return []
 
-    const response = await ai.models.generateContent({
-      model: getGeminiModel(),
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    const { text } = await generateGeminiContent({
+      contents: prompt,
       config: {
         tools: [{ googleSearch: {} }],
         temperature: 0.1,
         maxOutputTokens: 2048,
       },
+      maxRetriesPerModel: 1,
     })
-
-    const text = response.text
     if (!text) return []
 
     const jsonMatch = text.match(/\[[\s\S]*\]/)

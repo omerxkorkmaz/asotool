@@ -28,6 +28,12 @@ export interface MetadataQualitySignals {
   firstParagraphWordCount: number
   hasBulletStructure: boolean
   keywordStuffingRisk: 'düşük' | 'orta' | 'yüksek'
+  riskyPolicyTerms?: string[]
+  hasLegalDisclaimer?: boolean
+  screenshotTotal?: number
+  screenshotUnique?: number
+  hasDuplicateScreenshots?: boolean
+  hasPromoVideo?: boolean
 }
 
 export interface CompetitorMarketStats {

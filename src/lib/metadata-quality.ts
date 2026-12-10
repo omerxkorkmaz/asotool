@@ -16,8 +16,28 @@ function extractWords(text: string): string[] {
     .filter((w) => w.length > 2 && !STOPWORDS.has(w))
 }
 
+const RISKY_POLICY_TERMS = [
+  'free tv',
+  'free channels',
+  'watch movies free',
+  'live sports free',
+  'netflix',
+  'bein',
+  'premier league',
+  'champions league',
+  'crack',
+  'pirate',
+  'bedava kanal',
+  'ücretsiz maç',
+  'şifresiz',
+  'kaçak',
+] as const
+
+const LEGAL_DISCLAIMER_RE =
+  /does not (provide|include|offer|contain|host|supply)|not a content provider|no (channels|content|media|playlists) (are )?(included|provided)|user(s)? must (provide|add|supply)|without any content|içerik sağlayıcı değildir|kanal veya yayın barındırmaz|herhangi bir (içerik|kanal|medya|oynatma listesi) (sağlamaz|içermez|sunmaz|barındırmaz)|kendi (m3u|playlist|içeriğinizi|listenizi|kaynağınızı)/i
+
 export function analyzeMetadataQuality(
-  app: Pick<PlayAppDetail, 'title' | 'summary' | 'description' | 'genre'>,
+  app: Pick<PlayAppDetail, 'title' | 'summary' | 'description' | 'genre' | 'screenshots' | 'video'>,
   targetKeywords: string[] = []
 ): MetadataQualitySignals {
   const title = app.title || ''
@@ -53,6 +73,14 @@ export function analyzeMetadataQuality(
   const firstParagraphWordCount = description.split(/\n\n|\n/)[0]?.split(/\s+/).filter(Boolean).length ?? 0
   const hasBulletStructure = /(^|\n)\s*[-•*✓✔]\s/m.test(description) || /(^|\n)\s*\d+[.)]\s/m.test(description)
 
+  const riskyPolicyTerms = RISKY_POLICY_TERMS.filter((term) => allText.includes(term))
+  const hasLegalDisclaimer = LEGAL_DISCLAIMER_RE.test(allText)
+  const screenshots = Array.isArray(app.screenshots) ? app.screenshots.filter(Boolean) : []
+  const screenshotTotal = screenshots.length
+  const screenshotUnique = new Set(screenshots).size
+  const hasDuplicateScreenshots = screenshotTotal > 0 && screenshotTotal > screenshotUnique
+  const hasPromoVideo = Boolean(app.video)
+
   return {
     titleLength: title.length,
     summaryLength: summary.length,
@@ -67,5 +95,11 @@ export function analyzeMetadataQuality(
     firstParagraphWordCount,
     hasBulletStructure,
     keywordStuffingRisk,
+    riskyPolicyTerms,
+    hasLegalDisclaimer,
+    screenshotTotal,
+    screenshotUnique,
+    hasDuplicateScreenshots,
+    hasPromoVideo,
   }
 }

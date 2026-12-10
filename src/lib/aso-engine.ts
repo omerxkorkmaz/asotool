@@ -118,6 +118,22 @@ function buildHeuristicMetadataHighlights(
   if (m.firstParagraphWordCount < 20)
     highlights.push(`"${title}" ilk paragraf çok kısa — keyword + fayda cümlesi ekle`)
   if (m.keywordStuffingRisk === 'yüksek') highlights.push(`"${title}" keyword stuffing riski — yoğunluğu azalt`)
+  if (m.riskyPolicyTerms?.length) {
+    highlights.push(
+      `"${title}" politika riski: mağaza metninde yasaklı/riskli kelimeler var (${m.riskyPolicyTerms.join(', ')})`
+    )
+  }
+  if (/(iptv|m3u|xtream)/i.test(`${title} ${enriched.app.description}`) && m.hasLegalDisclaimer === false) {
+    highlights.push(`"${title}" için zorunlu "içerik sağlamaz / boş oynatıcı" yasal uyarısı eksik`)
+  }
+  if (m.hasDuplicateScreenshots) {
+    highlights.push(
+      `"${title}" tekrarlanan ekran görüntüsü: ${m.screenshotTotal} slottan yalnızca ${m.screenshotUnique} tanesi benzersiz — mobil & TV için özgün görseller yükle`
+    )
+  }
+  if (m.hasPromoVideo === false) {
+    highlights.push(`"${title}" için tanıtım videosu (promo video) eksik — Play Store dönüşümünü düşürür`)
+  }
   if (highlights.length === 0) highlights.push(`"${title}" metadata temeli kabul edilebilir — A/B test önerilir`)
   return highlights
 }

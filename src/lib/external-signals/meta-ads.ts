@@ -1,6 +1,6 @@
 import type { MetaAdInfo } from './types'
 
-const META_AD_LIBRARY_URL = 'https://graph.facebook.com/v18.0/ads_archive'
+const META_AD_LIBRARY_URL = 'https://graph.facebook.com/v21.0/ads_archive'
 
 interface MetaAdRecord {
   id: string
@@ -28,8 +28,7 @@ export async function scanMetaAds(
       const params = new URLSearchParams({
         search_terms: term,
         ad_type: 'ALL',
-        ad_reached_countries: 'US,TR,GB,DE',
-        search_page_ids: '',
+        ad_reached_countries: JSON.stringify(['US', 'TR', 'GB', 'DE']),
         fields:
           'id,ad_creative_bodies,page_name,ad_delivery_start_time,ad_delivery_stop_time,publisher_platforms',
         access_token: token,

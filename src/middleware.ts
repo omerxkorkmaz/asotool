@@ -43,14 +43,44 @@ async function checkRateLimit(
   }
 }
 
+function checkBasicAuth(req: NextRequest): boolean {
+  const expectedPassword = process.env.DASHBOARD_PASSWORD?.trim()
+  if (!expectedPassword) return true
+
+  const expectedUser = process.env.DASHBOARD_USER?.trim() || 'admin'
+  const authHeader = req.headers.get('authorization')
+  if (!authHeader?.startsWith('Basic ')) return false
+
+  try {
+    const encoded = authHeader.slice(6).trim()
+    const decoded = atob(encoded)
+    const colonIdx = decoded.indexOf(':')
+    if (colonIdx === -1) return false
+    const user = decoded.slice(0, colonIdx)
+    const pass = decoded.slice(colonIdx + 1)
+    return user === expectedUser && pass === expectedPassword
+  } catch {
+    return false
+  }
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
 
-  if (!pathname.startsWith('/api/')) {
+  if (pathname === '/api/cron-scan' || pathname === '/api/cron/daily-logger') {
     return NextResponse.next()
   }
 
-  if (pathname === '/api/cron-scan' || pathname === '/api/cron/daily-logger') {
+  if (!checkBasicAuth(req)) {
+    return new NextResponse('Authentication required', {
+      status: 401,
+      headers: {
+        'WWW-Authenticate': 'Basic realm="ASO Tool"',
+      },
+    })
+  }
+
+  if (!pathname.startsWith('/api/')) {
     return NextResponse.next()
   }
 
@@ -79,5 +109,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: '/api/:path*',
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 }

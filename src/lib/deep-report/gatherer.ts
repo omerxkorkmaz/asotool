@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/db/supabase'
+import { getSupabase } from '@/lib/db/supabase'
 import { getStoreAdapter, type Platform } from '@/lib/store-adapters'
 import { scanExternalSignals } from '@/lib/external-signals'
 import type { AppSnapshot, CompetitorReportRequest } from './types'
@@ -23,19 +23,24 @@ async function gatherAppSnapshot(
 
   const appInfo = await adapter.getApp(appId)
 
-  const thirtyDaysAgo = new Date()
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
-  const dateStr = thirtyDaysAgo.toISOString().split('T')[0]
+  const sb = getSupabase()
+  let history: DailyMetricRow[] = []
 
-  const { data: metricsHistory } = await supabase
-    .from('apps_daily_metrics')
-    .select('*')
-    .eq('app_id', appId)
-    .eq('platform', platform)
-    .gte('date', dateStr)
-    .order('date', { ascending: false })
+  if (sb) {
+    const thirtyDaysAgo = new Date()
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
+    const dateStr = thirtyDaysAgo.toISOString().split('T')[0]
 
-  const history = (metricsHistory || []) as DailyMetricRow[]
+    const { data: metricsHistory } = await sb
+      .from('apps_daily_metrics')
+      .select('*')
+      .eq('app_id', appId)
+      .eq('platform', platform)
+      .gte('date', dateStr)
+      .order('date', { ascending: false })
+
+    history = (metricsHistory || []) as DailyMetricRow[]
+  }
   const latest = history[0]
   const oldest = history[history.length - 1]
 
@@ -57,34 +62,45 @@ async function gatherAppSnapshot(
   const keywordRankings: AppSnapshot['keywordRankings'] = []
   const searchDepth = platform === 'android' ? 250 : 100
 
-  for (const keyword of targetKeywords) {
-    const { data: rankData } = await supabase
-      .from('keyword_rankings_history')
-      .select('*')
-      .eq('keyword', keyword)
-      .eq('app_id', appId)
-      .eq('platform', platform)
-      .order('date', { ascending: false })
-      .limit(1)
+  const KEYWORD_BATCH_SIZE = 3
+  for (let i = 0; i < targetKeywords.length; i += KEYWORD_BATCH_SIZE) {
+    const batch = targetKeywords.slice(i, i + KEYWORD_BATCH_SIZE)
+    const batchResults = await Promise.all(
+      batch.map(async (keyword) => {
+        let myRank: number | null = null
 
-    const rows = (rankData || []) as KeywordRankRow[]
-    let myRank = rows[0]?.rank ?? null
+        if (sb) {
+          const { data: rankData } = await sb
+            .from('keyword_rankings_history')
+            .select('*')
+            .eq('keyword', keyword)
+            .eq('app_id', appId)
+            .eq('platform', platform)
+            .order('date', { ascending: false })
+            .limit(1)
 
-    if (myRank == null) {
-      try {
-        const results = await adapter.search(keyword, searchDepth)
-        const position = results.findIndex((r) => r.appId === appId)
-        myRank = position === -1 ? null : position + 1
-      } catch {
-        myRank = null
-      }
-    }
+          const rows = (rankData || []) as KeywordRankRow[]
+          myRank = rows[0]?.rank ?? null
+        }
 
-    keywordRankings.push({
-      keyword,
-      myRank,
-      competitorRanks: [],
-    })
+        if (myRank == null) {
+          try {
+            const results = await adapter.search(keyword, searchDepth)
+            const position = results.findIndex((r) => r.appId === appId)
+            myRank = position === -1 ? null : position + 1
+          } catch {
+            myRank = null
+          }
+        }
+
+        return {
+          keyword,
+          myRank,
+          competitorRanks: [] as AppSnapshot['keywordRankings'][number]['competitorRanks'],
+        }
+      })
+    )
+    keywordRankings.push(...batchResults)
   }
 
   const signals = await scanExternalSignals(appInfo.title, appInfo.developer)
@@ -124,11 +140,17 @@ export async function gatherAllData(
 ): Promise<AppSnapshot[]> {
   const allApps = [request.myApp, ...request.competitors]
   const snapshots: AppSnapshot[] = []
+  const APP_BATCH_SIZE = 2
 
-  for (const app of allApps) {
-    const snapshot = await gatherAppSnapshot(app.appId, app.platform, request.targetKeywords)
-    snapshots.push(snapshot)
-    await new Promise((r) => setTimeout(r, 1000))
+  for (let i = 0; i < allApps.length; i += APP_BATCH_SIZE) {
+    const batch = allApps.slice(i, i + APP_BATCH_SIZE)
+    const batchSnapshots = await Promise.all(
+      batch.map((app) => gatherAppSnapshot(app.appId, app.platform, request.targetKeywords))
+    )
+    snapshots.push(...batchSnapshots)
+    if (i + APP_BATCH_SIZE < allApps.length) {
+      await new Promise((r) => setTimeout(r, 250))
+    }
   }
 
   for (const snapshot of snapshots) {

@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { withApiHandler, sendJson } from '@/lib/api-handler'
 import { cachedSearch, cachedSuggest, extractWords } from '@/lib/gplay'
+import { fetchGoogleWebSuggest, fetchYouTubeSuggest } from '@/lib/web-suggest'
 import { ValidationError } from '@/lib/errors'
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -8,15 +9,20 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (!seed) throw new ValidationError('seed (kök kelime) zorunlu')
 
   const suggestSeeds = [seed, `${seed} `, `${seed}a`, `${seed}e`, `${seed} i`]
-  const suggestResults = await Promise.all(
-    suggestSeeds.map((s) => cachedSuggest(s, country, lang).catch(() => [] as string[]))
-  )
+  const [suggestResults, googleSuggestRaw, youtubeSuggestRaw, searchResults] = await Promise.all([
+    Promise.all(suggestSeeds.map((s) => cachedSuggest(s, country, lang).catch(() => [] as string[]))),
+    fetchGoogleWebSuggest(seed, country, lang).catch(() => [] as string[]),
+    fetchYouTubeSuggest(seed, country, lang).catch(() => [] as string[]),
+    cachedSearch({ term: seed, country, lang, num: 25 }),
+  ])
 
+  const seedLower = seed.toLowerCase().trim()
   const autocompleteSet = new Set<string>()
   suggestResults.flat().forEach((s) => autocompleteSet.add(s.toLowerCase().trim()))
-  autocompleteSet.delete(seed.toLowerCase().trim())
+  autocompleteSet.delete(seedLower)
 
-  const searchResults = await cachedSearch({ term: seed, country, lang, num: 25 })
+  const googleSuggest = googleSuggestRaw.filter((s) => s !== seedLower)
+  const youtubeSuggest = youtubeSuggestRaw.filter((s) => s !== seedLower)
 
   const wordFreq: Record<string, number> = {}
   searchResults.forEach((app) => {
@@ -41,6 +47,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
   const combined = [
     ...Array.from(autocompleteSet).map((k) => ({ keyword: k, source: 'autocomplete' as const })),
+    ...googleSuggest.map((k) => ({ keyword: k, source: 'google_web' as const })),
+    ...youtubeSuggest.map((k) => ({ keyword: k, source: 'youtube' as const })),
     ...competitorWords.map((w) => ({
       keyword: w.suggestedKeyword,
       source: 'rakip_kelime' as const,
@@ -51,7 +59,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   const seen = new Set<string>()
   const uniqueCombined = combined.filter((c) => {
     const key = c.keyword.toLowerCase().trim()
-    if (seen.has(key) || key === seed.toLowerCase()) return false
+    if (seen.has(key) || key === seedLower) return false
     seen.add(key)
     return true
   })
@@ -61,6 +69,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     country,
     lang,
     autocomplete: Array.from(autocompleteSet),
+    googleSuggest,
+    youtubeSuggest,
     competitorWords,
     suggestions: uniqueCombined,
     scannedCompetitors: searchResults.length,
