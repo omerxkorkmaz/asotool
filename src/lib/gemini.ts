@@ -1,9 +1,9 @@
 import { GoogleGenAI } from '@google/genai'
 
 /** Varsayılan model. GEMINI_MODEL ile override edilebilir. */
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash'
+const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash'
 
-const MODEL_FALLBACK_CHAIN = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite'] as const
+const MODEL_FALLBACK_CHAIN = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'] as const
 
 export function getGeminiModel(): string {
   return process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL
@@ -127,7 +127,7 @@ export function formatGeminiError(err: unknown): string {
   ) {
     return (
       'Gemini API şu an yoğun (503). Bu Google tarafında geçici bir durum — 1-2 dakika bekleyip tekrar deneyin. ' +
-      'Sorun sürerse Vercel\'de GEMINI_FALLBACK_MODEL=gemini-2.5-flash ekleyin.'
+      'Sorun sürerse Vercel\'de GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite ekleyin.'
     )
   }
   if (message.includes('429') || message.includes('RESOURCE_EXHAUSTED') || message.includes('quota')) {
